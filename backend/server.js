@@ -1,16 +1,24 @@
-const Product = require("./models/Product");
+
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const path = require("path");
 require("dotenv").config();
 
+const Product = require("./models/Product");
 const productRoutes = require("./routes/productRoutes");
 
 const app = express();
 
+// Middleware
 app.use(cors());
 app.use(express.json());
-app.use("/uploads", express.static("uploads"));
+
+// Serve uploaded images
+app.use(
+    "/uploads",
+    express.static(path.join(__dirname, "uploads"))
+);
 
 // Home route
 app.get("/", (req, res) => {
@@ -20,7 +28,6 @@ app.get("/", (req, res) => {
 // Product routes
 app.use("/api/products", productRoutes);
 
-// MongoDB connection
 // MongoDB connection
 mongoose.connect(process.env.MONGO_URI)
     .then(async () => {

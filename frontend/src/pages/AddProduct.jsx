@@ -2,6 +2,9 @@
 import { useState } from "react";
 import API from "../services/api";
 
+const BACKEND_URL =
+    "https://furniture-stock-backend-parthiv.onrender.com";
+
 function AddProduct() {
 
     const [product, setProduct] = useState({
@@ -13,11 +16,16 @@ function AddProduct() {
         description: ""
     });
 
+    const [uploading, setUploading] = useState(false);
+    const [saving, setSaving] = useState(false);
+
     const handleChange = (e) => {
-        setProduct({
-            ...product,
-            [e.target.name]: e.target.value
-        });
+        const { name, value } = e.target;
+
+        setProduct(prev => ({
+            ...prev,
+            [name]: value
+        }));
     };
 
     // Upload Image
@@ -26,25 +34,49 @@ function AddProduct() {
 
         if (!file) return;
 
+        // Check image type
+        if (!file.type.startsWith("image/")) {
+            alert("Please select a valid image!");
+            return;
+        }
+
+        // Check image size (5 MB)
+        if (file.size > 5 * 1024 * 1024) {
+            alert("Image size must be less than 5 MB!");
+            return;
+        }
+
         const formData = new FormData();
         formData.append("image", file);
 
         try {
+            setUploading(true);
+
             const response = await API.post(
                 "/products/upload",
                 formData
             );
 
-            setProduct({
-                ...product,
+            setProduct(prev => ({
+                ...prev,
                 image: response.data.image
-            });
+            }));
 
             alert("Image uploaded successfully!");
 
         } catch (error) {
-            console.log(error);
-            alert("Image upload failed!");
+            console.error(
+                "Image Upload Error:",
+                error.response?.data || error.message
+            );
+
+            alert(
+                error.response?.data?.message ||
+                "Image upload failed! Check backend logs."
+            );
+
+        } finally {
+            setUploading(false);
         }
     };
 
@@ -52,7 +84,14 @@ function AddProduct() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        if (uploading) {
+            alert("Please wait for image upload to finish.");
+            return;
+        }
+
         try {
+            setSaving(true);
+
             await API.post("/products/add", {
                 ...product,
                 price: Number(product.price),
@@ -70,9 +109,21 @@ function AddProduct() {
                 description: ""
             });
 
+            e.target.reset();
+
         } catch (error) {
-            console.log(error);
-            alert("Something went wrong!");
+            console.error(
+                "Add Product Error:",
+                error.response?.data || error.message
+            );
+
+            alert(
+                error.response?.data?.message ||
+                "Something went wrong while adding product!"
+            );
+
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -83,11 +134,16 @@ function AddProduct() {
                 Add New Furniture
             </h1>
 
-            <form onSubmit={handleSubmit}
-                className="bg-white p-6 rounded-xl shadow max-w-2xl">
+            <form
+                onSubmit={handleSubmit}
+                className="bg-white p-6 rounded-xl shadow max-w-2xl"
+            >
 
                 <div className="mb-4">
-                    <label className="block mb-2">Product Name</label>
+                    <label className="block mb-2">
+                        Product Name
+                    </label>
+
                     <input
                         type="text"
                         name="name"
@@ -99,17 +155,27 @@ function AddProduct() {
                 </div>
 
                 <div className="mb-4">
-                    <label className="block mb-2">Furniture Image</label>
+                    <label className="block mb-2">
+                        Furniture Image
+                    </label>
+
                     <input
                         type="file"
                         accept="image/*"
                         onChange={handleImageUpload}
                         className="w-full border p-3 rounded-lg"
+                        disabled={uploading}
                     />
+
+                    {uploading && (
+                        <p className="text-blue-600 mt-2">
+                            Uploading image...
+                        </p>
+                    )}
 
                     {product.image && (
                         <img
-                            src={`http://localhost:5000${product.image}`}
+                            src={`${BACKEND_URL}${product.image}`}
                             alt="Furniture Preview"
                             className="w-32 h-32 object-cover mt-3 rounded-lg"
                         />
@@ -117,7 +183,10 @@ function AddProduct() {
                 </div>
 
                 <div className="mb-4">
-                    <label className="block mb-2">Category</label>
+                    <label className="block mb-2">
+                        Category
+                    </label>
+
                     <select
                         name="category"
                         value={product.category}
@@ -136,7 +205,10 @@ function AddProduct() {
 
                 <div className="grid grid-cols-2 gap-4 mb-4">
                     <div>
-                        <label className="block mb-2">Price</label>
+                        <label className="block mb-2">
+                            Price
+                        </label>
+
                         <input
                             type="number"
                             name="price"
@@ -149,7 +221,10 @@ function AddProduct() {
                     </div>
 
                     <div>
-                        <label className="block mb-2">Quantity</label>
+                        <label className="block mb-2">
+                            Quantity
+                        </label>
+
                         <input
                             type="number"
                             name="quantity"
@@ -163,7 +238,10 @@ function AddProduct() {
                 </div>
 
                 <div className="mb-4">
-                    <label className="block mb-2">Description</label>
+                    <label className="block mb-2">
+                        Description
+                    </label>
+
                     <textarea
                         name="description"
                         value={product.description}
@@ -175,9 +253,12 @@ function AddProduct() {
 
                 <button
                     type="submit"
-                    className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700"
+                    disabled={uploading || saving}
+                    className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50"
                 >
-                    Add Product
+                    {saving
+                        ? "Saving Product..."
+                        : "Add Product"}
                 </button>
 
             </form>
