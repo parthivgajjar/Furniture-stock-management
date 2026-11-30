@@ -3,8 +3,10 @@ const fs = require("fs");
 const express = require("express");
 const router = express.Router();
 const multer = require("multer");
+const mongoose = require("mongoose");
 const path = require("path");
 const Product = require("../models/Product");
+const requireAuth = require("../middleware/requireAuth");
 
 // Create uploads folder
 const uploadDir = path.join(__dirname, "../uploads");
@@ -23,6 +25,8 @@ const storage = multer.diskStorage({
 });
 
 const upload = multer({ storage: storage });
+
+router.use(requireAuth);
 
 // 1. Upload Product Image (POST)
 router.post("/upload", upload.single("image"), (req, res) => {
@@ -48,7 +52,16 @@ router.post("/upload", upload.single("image"), (req, res) => {
 // 2. Add Product (POST)
 router.post("/add", async (req, res) => {
     try {
-        const product = new Product(req.body);
+        const body = req.body && typeof req.body === "object" ? req.body : {};
+        const product = new Product({
+            name: body.name,
+            image: body.image,
+            category: body.category,
+            price: body.price,
+            quantity: body.quantity,
+            description: body.description,
+            owner: req.user.id
+        });
 
         await product.save();
 
@@ -67,7 +80,7 @@ router.post("/add", async (req, res) => {
 // 3. Get All Products (GET)
 router.get("/", async (req, res) => {
     try {
-        const products = await Product.find();
+        const products = await Product.find({ owner: req.user.id });
 
         res.json(products);
 
@@ -81,9 +94,23 @@ router.get("/", async (req, res) => {
 // 4. Update Product (PUT)
 router.put("/update/:id", async (req, res) => {
     try {
-        const product = await Product.findByIdAndUpdate(
-            req.params.id,
-            req.body,
+        const body = req.body && typeof req.body === "object" ? req.body : {};
+        const allowedFields = ["name", "image", "category", "price", "quantity", "description"];
+        const updates = {};
+
+        for (const field of allowedFields) {
+            if (Object.prototype.hasOwnProperty.call(body, field)) {
+                updates[field] = body[field];
+            }
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({ message: "No product fields were provided." });
+        }
+
+        const product = await Product.findOneAndUpdate(
+            { _id: req.params.id, owner: req.user.id },
+            updates,
             { new: true, runValidators: true }
         );
 
@@ -108,9 +135,10 @@ router.put("/update/:id", async (req, res) => {
 // 5. Delete Product (DELETE)
 router.delete("/delete/:id", async (req, res) => {
     try {
-        const product = await Product.findByIdAndDelete(
-            req.params.id
-        );
+        const product = await Product.findOneAndDelete({
+            _id: req.params.id,
+            owner: req.user.id
+        });
 
         if (!product) {
             return res.status(404).json({
@@ -132,11 +160,16 @@ router.delete("/delete/:id", async (req, res) => {
 // 6. Dashboard Statistics
 router.get("/dashboard/stats", async (req, res) => {
     try {
-        const totalProducts = await Product.countDocuments();
+        const ownerId = new mongoose.Types.ObjectId(req.user.id);
+        const ownerFilter = { owner: ownerId };
+        const totalProducts = await Product.countDocuments(ownerFilter);
 
-        const products = await Product.find();
+        const products = await Product.find(ownerFilter).select("quantity");
 
         const categoryStock = await Product.aggregate([
+            {
+                $match: ownerFilter
+            },
             {
                 $group: {
                     _id: "$category",
@@ -154,11 +187,12 @@ router.get("/dashboard/stats", async (req, res) => {
             0
         );
 
-        const lowStockProducts = products.filter(
-            product => product.quantity < 5
-        );
+        const lowStockProducts = await Product.find({
+            ...ownerFilter,
+            quantity: { $lt: 5 }
+        });
 
-        const recentProducts = await Product.find()
+        const recentProducts = await Product.find(ownerFilter)
             .sort({ createdAt: -1 })
             .limit(6);
 

@@ -84,7 +84,7 @@ function Sidebar() {
         </p>
 
         <p className="text-sm mt-2">
-          Admin Panel
+          My Inventory
         </p>
 
       </div>

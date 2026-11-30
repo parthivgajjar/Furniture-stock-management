@@ -1,7 +1,17 @@
 
-import { Search, Bell, User } from "lucide-react";
+import { Bell, LogOut, User } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 
 function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
+
   return (
     <div className="sticky top-0 z-20 flex items-center justify-between bg-white px-6 py-4 shadow-sm">
 
@@ -35,10 +45,19 @@ function Navbar() {
           </div>
 
           <div>
-            <p className="font-semibold text-sm">Admin</p>
-            <p className="text-xs text-gray-500">Administrator</p>
+            <p className="font-semibold text-sm">{user?.name}</p>
+            <p className="text-xs text-gray-500">@{user?.username}</p>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100"
+        >
+          <LogOut size={18} />
+          Log out
+        </button>
 
       </div>
 

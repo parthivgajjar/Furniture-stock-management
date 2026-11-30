@@ -7,6 +7,7 @@ require("dotenv").config();
 
 const Product = require("./models/Product");
 const productRoutes = require("./routes/productRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.get("/", (req, res) => {
 
 // Product routes
 app.use("/api/products", productRoutes);
+app.use("/api/auth", authRoutes);
 
 // MongoDB connection
 mongoose.connect(process.env.MONGO_URI, { dbName: "furnitureDB" })
