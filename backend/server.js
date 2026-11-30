@@ -1,4 +1,4 @@
-
+const Product = require("./models/Product");
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
@@ -21,9 +21,17 @@ app.get("/", (req, res) => {
 app.use("/api/products", productRoutes);
 
 // MongoDB connection
+// MongoDB connection
 mongoose.connect(process.env.MONGO_URI)
-    .then(() => {
+    .then(async () => {
         console.log("MongoDB Connected Successfully!");
+
+        console.log("Database Name:", mongoose.connection.name);
+        console.log("Product Collection:", Product.collection.name);
+
+        const productCount = await Product.countDocuments();
+
+        console.log("Total Products in Database:", productCount);
 
         const PORT = process.env.PORT || 5000;
 
