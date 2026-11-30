@@ -29,7 +29,7 @@ app.get("/", (req, res) => {
 app.use("/api/products", productRoutes);
 
 // MongoDB connection
-mongoose.connect(process.env.MONGO_URI)
+mongoose.connect(process.env.MONGO_URI, { dbName: "furnitureDB" })
     .then(async () => {
         console.log("MongoDB Connected Successfully!");
 
