@@ -1,9 +1,6 @@
 
 import { useState } from "react";
-import API from "../services/api";
-
-const BACKEND_URL =
-    "https://furniture-stock-backend-parthiv.onrender.com";
+import API, { BACKEND_URL } from "../services/api";
 
 function AddProduct() {
 

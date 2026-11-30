@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import API from "../services/api";
+import API, { BACKEND_URL } from "../services/api";
 
 function Dashboard() {
 
@@ -110,7 +110,7 @@ function Dashboard() {
                         <div className="flex h-56 items-center justify-center bg-gray-50 p-4">
                             {product.image ? (
                                 <img
-                                    src={`http://localhost:5000${product.image}`}
+                                    src={`${BACKEND_URL}${product.image}`}
                                     alt={product.name}
                                     className="h-full w-full object-contain"
                                 />

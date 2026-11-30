@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import API from "../services/api";
+import API, { BACKEND_URL } from "../services/api";
 
 function Products() {
 
@@ -230,7 +230,7 @@ const updateStock = async (product, action) => {
                                     {product.image ? (
 
                                         <img
-                                            src={`http://localhost:5000${product.image}`}
+                                            src={`${BACKEND_URL}${product.image}`}
                                             alt={product.name}
                                             className="w-16 h-16 object-cover rounded-lg"
                                         />
